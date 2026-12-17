@@ -25,6 +25,9 @@ class CatalogTests(unittest.TestCase):
             rows = self.apps[app]["SecurityReleases"]
             self.assertEqual(len(rows), 1)
             self.assertEqual(len({c["CVE"] for c in rows[0]["CVEs"]}), count)
+        indesign = self.apps["Adobe InDesign 2026"]["SecurityReleases"][0]
+        self.assertEqual(indesign["MacVersions"], ["21.6.1", "21.6.1.79"])
+        self.assertEqual(indesign["ReleaseDate"], "2026-12-08")
         dw = self.apps["Adobe Dreamweaver 2021"]["SecurityReleases"][0]
         self.assertIn("21.8.3.16011", dw["MacVersions"])
         self.assertEqual(enrich_security(dw, {"CVE-2026-141165"})["CISAKEVCount"], 1)
