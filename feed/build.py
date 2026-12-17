@@ -7,6 +7,7 @@ sys.path.insert(0, str(ROOT))
 OUTPUT = ROOT / "public" / "v1" / "macos_apps_data_feed.json"
 CHROME_URL = "https://versionhistory.googleapis.com/v1/chrome/platforms/mac/channels/stable/versions"
 
+from feed.sources.catalog import applications as catalog_applications
 from feed.sources.chrome_security import fetch_latest_mac_security_release
 from feed.sources.firefox_security import fetch_latest_firefox_security_release, latest_firefox
 from feed.sources.cisa_kev import fetch_kev_ids
@@ -87,6 +88,11 @@ def build_feed():
             "SecurityReleases": [security],
         })
 
+    for app in catalog_applications():
+        for security in app["SecurityReleases"]:
+            enrich_security(security, kev_ids)
+        applications.append(app)
+
     return {
         "FeedVersion": "1.0",
         "Generated": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
@@ -101,9 +107,12 @@ def main():
     OUTPUT.write_text(json.dumps(feed, indent=2) + "\n", encoding="utf-8")
 
     for app in feed["Applications"]:
-        sec = app["SecurityReleases"][0]
         print(f'{app["Name"]} latest:', app["LatestVersion"])
         print(f'{app["Name"]} minimum secure:', app["MinimumSecureVersion"])
+        if not app["SecurityReleases"]:
+            print("No verified dated releases")
+            continue
+        sec = app["SecurityReleases"][0]
         print("Security CVEs:", len(sec["CVEs"]))
         print("CISA KEV:", sec["CISAKEVCount"])
 
